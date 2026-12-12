@@ -1,0 +1,104 @@
+{
+  "pid": 2578,
+  "code": "S3-SOP-029",
+  "name": "新会员入会引导",
+  "tpl_name": "onboard.json",
+  "base_label": "2026-05-06 周三 10:00 触发",
+  "base_desc": "虚构企业 CO-2026-0001 于 2026-05-06（周三）10:00 收到 membership.activated",
+  "caliber_note": "workday = 第 N 个工作日，含触发当日为第 1 个工作日，周末不计、保持触发时分；natural = 第 N 个自然日，周末照常累加。两种口径不混用。截止时刻一律 naive datetime，不依赖系统 tzdata。",
+  "metric": "30 天首次对接率 = 触发后 30 天内完成「首次资源推荐」(S04) 的会员占比",
+  "want_due": {
+    "S01": "2026-05-06T10:00",
+    "S02": "2026-05-08T10:00",
+    "S03": "2026-05-14T10:00",
+    "S04": "2026-05-19T10:00",
+    "S05": "2026-05-20T10:00",
+    "S06": "2026-06-05T10:00"
+  },
+  "want_steps": 6,
+  "want_scripts": 3,
+  "want_trigger": "membership.activated",
+  "want_cancel": "membership.terminated",
+  "want_owner_role": "会员经理",
+  "want_bind": "company",
+  "smoke": {
+    "owner": "虚拟会员经理甲",
+    "obj_id": "CO-2026-0001",
+    "at": "2026-05-06T10:00"
+  },
+  "smoke_owner": "虚拟会员经理甲",
+  "mutations": [
+    [
+      "M1 S02 时限 3 个工作日改成 4",
+      "pkg/engine.py",
+      "\"tmode\": \"workday\", \"basis\": \"trigger\", \"sla\": 3,",
+      "\"tmode\": \"workday\", \"basis\": \"trigger\", \"sla\": 4,"
+    ],
+    [
+      "M2 S06 自然日改成工作日",
+      "pkg/engine.py",
+      "\"tmode\": \"natural\", \"basis\": \"trigger\", \"sla\": 30,",
+      "\"tmode\": \"workday\", \"basis\": \"trigger\", \"sla\": 30,"
+    ],
+    [
+      "M3 触发事件改错",
+      "pkg/engine.py",
+      "\"trigger_event\": \"membership.activated\",",
+      "\"trigger_event\": \"membership.created\","
+    ],
+    [
+      "M4 取消事件改错",
+      "pkg/engine.py",
+      "\"cancel_on\": \"membership.terminated\",",
+      "\"cancel_on\": \"membership.paused\","
+    ],
+    [
+      "M5 S03 放行门禁只留一个字段",
+      "pkg/engine.py",
+      "\"gates\": {\"S03\": [\"访谈日期\", \"参与人\"], \"S06\": [\"满意度 1–5\"]},",
+      "\"gates\": {\"S03\": [\"访谈日期\"], \"S06\": [\"满意度 1–5\"]},"
+    ],
+    [
+      "M6 第一步检查项只留一条",
+      "pkg/engine.py",
+      "\"checklist\": [\"礼包已发放\", \"已邀请进入会员群\"]",
+      "\"checklist\": [\"礼包已发放\"]"
+    ],
+    [
+      "M7 首步派单人写死常量（不再读事件）",
+      "pkg/sopkernel.py",
+      "        inst[\"steps\"][0][\"assignee\"] = owner",
+      "        inst[\"steps\"][0][\"assignee\"] = \"某个固定负责人\""
+    ],
+    [
+      "M8 取消时只改实例状态、不改待办",
+      "pkg/sopkernel.py",
+      "                s[\"status\"] = STATUS_CANCELLED",
+      "                s[\"status\"] = STATUS_PENDING"
+    ],
+    [
+      "M9 lint 恒返回无错（检查器失明）",
+      "pkg/sopkernel.py",
+      "        return errs, warns\n\n    def publish(tpl):",
+      "        return [], []\n\n    def publish(tpl):"
+    ],
+    [
+      "M10 门禁只判 None（空串也算已填）",
+      "pkg/sopkernel.py",
+      "        lack = [k for k in need if payload.get(k) in (None, \"\", [], {})]",
+      "        lack = [k for k in need if payload.get(k) is None]"
+    ],
+    [
+      "M11 工作日计数把「含当日」改成不含",
+      "pkg/sopkernel.py",
+      "    d, left = cur, n - 1",
+      "    d, left = cur, n"
+    ]
+  ],
+  "ac_map": {
+    "lint": "AC1",
+    "instance": "AC2",
+    "due": "AC3",
+    "cancel": "AC4"
+  }
+}

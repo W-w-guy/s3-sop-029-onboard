@@ -1,0 +1,7 @@
+step_id,step_name,role,support,tmode,basis,sla,sla_unit,sla_desc,output_count,checklist_count,cond,expected_due
+S01,欢迎礼包与入群,会员经理,会员运营,workday,trigger,1,工作日,触发后 1 个工作日内完成,3,2,,2026-05-06T10:00
+S02,资料与标签补全,会员经理,会员运营,workday,trigger,3,工作日,触发后 3 个工作日内完成,3,3,,2026-05-08T10:00
+S03,首次需求访谈,会员经理,运营主管,workday,trigger,7,工作日,触发后 7 个工作日内完成,4,3,,2026-05-14T10:00
+S04,首次资源推荐,会员经理,会员运营,workday,trigger,10,工作日,触发后 10 个工作日内完成,3,3,,2026-05-19T10:00
+S05,首场活动邀约,会员经理,运营主管,natural,trigger,14,自然日,触发后 14 个自然日内完成（可跳过）,3,2,,2026-05-20T10:00
+S06,30 天回访,会员经理,运营主管,natural,trigger,30,自然日,触发后 30 个自然日内完成,3,3,,2026-06-05T10:00

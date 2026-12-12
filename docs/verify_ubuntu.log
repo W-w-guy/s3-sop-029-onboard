@@ -1,0 +1,29 @@
+# Ubuntu Python 3.12.3 / Linux 7.0.0-38-generic x86_64
+# 复跑：python3 tools/verify.py && sha256sum -c SHA256SUMS.txt
+
+[PASS] [AC1] V01 sop-lint 0 error rc=0 lint=LINT 0 error / 0 warn
+[PASS] [AC1] V02 发布成功 PUBLISH OK {"version": "1.0.0", "warns": 0}
+[PASS] [AC1] V03 模板零 error（引擎自算） errors=0
+[PASS] [AC1] V04 lint 正反向用例 lint pytest 19 passed 0 failed
+[PASS] [AC2] V10 实例生成且步骤数正确 bind=company steps=6
+[PASS] [AC2] V11 第一步派给绑定对象责任人 assignee='虚拟会员经理甲'
+[PASS] [AC2] V12 责任人来自事件而非常量 换人后 assignee='虚拟责任人乙'
+[PASS] [AC2] V13 缺责任人抛错 ValueError=True
+[PASS] [AC2] V14 正本声明的触发与绑定 event=membership.activated bind=company steps=6
+[PASS] [AC3] V20 引擎重算 == 手写字面量表 steps=6 不一致=0 
+[PASS] [AC3] V21 CSV 期望值 == 手写字面量表 csv 行数=6 不一致=0
+[PASS] [AC3] V22 两个源之间互相一致（CSV 与引擎） 两侧相同=True
+[PASS] [AC3] V23 时间基准参与推算（基准挪 1 天后截止必须变化） 触发基准步骤=6 未变化=0 
+[PASS] [AC4] V30 取消后实例状态 cancelled cancelled
+[PASS] [AC4] V31 未完成待办全部 cancelled（done/skipped 不改写） 待办状态=['cancelled', 'cancelled', 'cancelled', 'cancelled', 'cancelled', 'cancelled'] 剩余pending=0
+[PASS] [AC4] V32 已完成步骤保持 done（不篡改历史） done
+[PASS] [AC4] V33 cancel_on 与工单一致 cancel_on=membership.terminated
+[PASS] [AC1] V40 全量 pytest 45 passed / 0 failed
+[PASS] [AC1] V50 PII 扫描 0 命中 hits=0
+[SKIP] 本单未定义 PROBES（无单专属判据）——不计入通过
+SUMMARY 19/19 PASS
+
+$ sha256sum -c SHA256SUMS.txt
+tools/sop_lint.py: OK
+tools/verify.py: OK
+# OK 行数=37

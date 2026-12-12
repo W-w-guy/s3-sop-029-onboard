@@ -1,0 +1,18 @@
+# Windows 11 / Python 3.11 —— python tools/mutate.py 的真实输出
+
+[OK] 原件基线全绿（副本内 1 passed）
+[CAUGHT] M1 S02 时限 3 个工作日改成 4  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac3_due_times_equal_handwritten_table）
+[CAUGHT] M2 S06 自然日改成工作日  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac3_due_times_equal_handwritten_table）
+[CAUGHT] M3 触发事件改错  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac2_event_creates_instance_with_bind）
+[CAUGHT] M4 取消事件改错  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac2_shipped_json_declares_six_steps - ...）
+[CAUGHT] M5 S03 放行门禁只留一个字段  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac3_gate_requires_every_declared_field）
+[CAUGHT] M6 第一步检查项只留一条  -> 测试正确地变红了（FAILED tests/test_lint.py::test_ac1_shipped_template_lints_clean - AssertionE...）
+[CAUGHT] M7 首步派单人写死常量（不再读事件）  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac2_first_step_assigned_to_company_owner）
+[CAUGHT] M8 取消时只改实例状态、不改待办  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac4_all_pending_become_cancelled - Ass...）
+[CAUGHT] M9 lint 恒返回无错（检查器失明）  -> 测试正确地变红了（FAILED tests/test_lint.py::test_ac1_lint_e01_missing_field - AssertionError: []）
+[CAUGHT] M10 门禁只判 None（空串也算已填）  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac3_gate_rejects_empty_string - Assert...）
+[CAUGHT] M11 工作日计数把「含当日」改成不含  -> 测试正确地变红了（FAILED tests/test_integration.py::test_ac3_due_times_equal_handwritten_table）
+
+说明：上面每条 CAUGHT 都是「故意改坏后测试变红」，这是它应该有的样子；
+      要看的是 MISSED（改坏了但没被抓到）与 INVALID（改坏没生效，需重选锚点）。
+MUTATION SUMMARY  CAUGHT 11 / MISSED 0 / INVALID 0  （共 11 处）
