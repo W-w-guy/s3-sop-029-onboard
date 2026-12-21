@@ -23,10 +23,10 @@ EV = {"type": "membership.activated",
 # AC3 的期望截止时刻：手写字面量，完全不读引擎常量。
 # 基准 2026-05-06 周三 10:00（虚构）。
 WANT_DUE = {
-    "S01": "2026-05-06T10:00",   # 1 个工作日：含当日 → 周三
-    "S02": "2026-05-08T10:00",   # 3 个工作日：周三=1 周四=2 周五=3
-    "S03": "2026-05-14T10:00",   # 7 个工作日：跨周末，周四是第 7 个
-    "S04": "2026-05-19T10:00",   # 10 个工作日：再跨一周末
+    "S01": "2026-05-07T10:00",   # 1 个工作日：不含触发当日 → 周四
+    "S02": "2026-05-11T10:00",   # 3 个工作日：周四=1 周五=2 周一=3
+    "S03": "2026-05-15T10:00",   # 7 个工作日：跨周末，周五是第 7 个
+    "S04": "2026-05-20T10:00",   # 10 个工作日：再跨一周末
     "S05": "2026-05-20T10:00",   # 14 个自然日：05-06 + 14
     "S06": "2026-06-05T10:00",   # 30 个自然日：05-06 + 30
 }
@@ -102,13 +102,13 @@ def test_ac3_each_step_due_individually(sid, want):
 
 
 def test_ac3_workday_crosses_weekend():
-    """边界：周五 17:00 触发，3 个工作日 → 周五=1、周一=2、周二=3 → 05-12 17:00。
-    若把 workday 当自然日算会得到 05-11；若周末不计但漏掉「含当日」会得到 05-13。"""
+    """边界：周五 17:00 触发，不含触发当日，3 个工作日 → 周一1 周二2 周三3 → 05-13 17:00。
+    若把 workday 当自然日算会得到 05-11；若误含触发当日会得到 05-12。"""
     ev = copy.deepcopy(EV)
     ev["at"] = datetime(2026, 5, 8, 17, 0)     # 周五
     i = E.on_event(ev)
-    assert E.step_of(i, "S01")["due_at"] == "2026-05-08T17:00"   # 含当日为第 1 个工作日
-    assert E.step_of(i, "S02")["due_at"] == "2026-05-12T17:00"   # 周五1 周一2 周二3
+    assert E.step_of(i, "S01")["due_at"] == "2026-05-11T17:00"   # 不含触发当日：下一个工作日周一
+    assert E.step_of(i, "S02")["due_at"] == "2026-05-13T17:00"   # 周一1 周二2 周三3
 
 
 def test_ac3_natural_counts_weekend():
@@ -120,11 +120,11 @@ def test_ac3_natural_counts_weekend():
 
 
 def test_ac3_non_working_hour_start_is_normalized():
-    """边界：20:00 触发（非工作时段）+ 1 个工作日 → 次工作日 09:00。"""
+    """边界：20:00 触发（非工作时段）+ 1 个工作日 → 跳过触发当日，再数 1 个工作日 → 05-08 09:00。"""
     ev = copy.deepcopy(EV)
     ev["at"] = datetime(2026, 5, 6, 20, 0)
     i = E.on_event(ev)
-    assert E.step_of(i, "S01")["due_at"] == "2026-05-07T09:00"
+    assert E.step_of(i, "S01")["due_at"] == "2026-05-08T09:00"
 
 
 def test_ac3_csv_expected_matches_engine():
@@ -203,3 +203,39 @@ def test_ac3_gate_rejects_empty_string():
     ok, code, _ = E.complete_step(i, "S03", {"访谈日期": "2026-05-12", "参与人": "   ".strip(),
                                              "checklist_all_confirmed": True})
     assert not ok and code == "missing_required_fields", code
+
+# ---------------- 退回意见①：每步指引正文与话术关联 / ③ 访谈提纲 ----------------
+def test_shipped_every_step_has_guide_and_linked_scripts():
+    """逐对象：6 个步骤逐个都有指引正文（>=40 字）并关联了至少一条话术。"""
+    t = json.load(open(SHIPPED, encoding="utf-8"))
+    lens = {s["id"]: len(s.get("guide") or "") for s in t["steps"]}
+    links = {s["id"]: list(s.get("scripts") or []) for s in t["steps"]}
+    assert all(v >= 40 for v in lens.values()), lens
+    assert all(v for v in links.values()), links
+    ids = {s["id"] for s in t["scripts"]}
+    assert all(x in ids for v in links.values() for x in v), (links, ids)
+
+
+def test_shipped_every_script_has_both_variables():
+    """逐条：每条话术正文都含 {企业名称} 与 {联系人}。"""
+    t = json.load(open(SHIPPED, encoding="utf-8"))
+    miss = {s["id"]: [v for v in ("{企业名称}", "{联系人}") if v not in s["body"]]
+            for s in t["scripts"]}
+    miss = {k: v for k, v in miss.items() if v}
+    assert miss == {}, miss
+
+
+def test_shipped_s03_links_interview_outline_script():
+    """第③步要关联「访谈提纲」话术，而不是只有约时间的邀约。"""
+    t = json.load(open(SHIPPED, encoding="utf-8"))
+    s03 = [s for s in t["steps"] if s["id"] == "S03"][0]
+    by_id = {s["id"]: s for s in t["scripts"]}
+    scenes = [by_id[x].get("scene") for x in s03["scripts"]]
+    assert any("访谈提纲" in sc for sc in scenes), scenes
+
+
+def test_shipped_guide_survives_lint_and_template_matches_engine():
+    t = json.load(open(SHIPPED, encoding="utf-8"))
+    assert E.lint_template(t)[0] == []
+    assert json.dumps(t, ensure_ascii=False, sort_keys=True) == \
+        json.dumps(E.template(), ensure_ascii=False, sort_keys=True)

@@ -5,18 +5,18 @@
   "tpl_name": "onboard.json",
   "base_label": "2026-05-06 周三 10:00 触发",
   "base_desc": "虚构企业 CO-2026-0001 于 2026-05-06（周三）10:00 收到 membership.activated",
-  "caliber_note": "workday = 第 N 个工作日，含触发当日为第 1 个工作日，周末不计、保持触发时分；natural = 第 N 个自然日，周末照常累加。两种口径不混用。截止时刻一律 naive datetime，不依赖系统 tzdata。",
+  "caliber_note": "workday = 第 N 个工作日（**不含起点当日**：先跳过触发当日，再数 N 个工作日，周末不计、保持触发时分；与平台工作日日历 S3-SOP-006 一致，例：周五 17:00 加 2 个工作日 = 下周二 17:00）；natural = 第 N 个自然日（触发时刻 + N×24 小时，周末照常累加）。两种口径不混用。截止时刻一律 naive datetime，不依赖系统 tzdata。",
   "metric": "30 天首次对接率 = 触发后 30 天内完成「首次资源推荐」(S04) 的会员占比",
   "want_due": {
-    "S01": "2026-05-06T10:00",
-    "S02": "2026-05-08T10:00",
-    "S03": "2026-05-14T10:00",
-    "S04": "2026-05-19T10:00",
+    "S01": "2026-05-07T10:00",
+    "S02": "2026-05-11T10:00",
+    "S03": "2026-05-15T10:00",
+    "S04": "2026-05-20T10:00",
     "S05": "2026-05-20T10:00",
     "S06": "2026-06-05T10:00"
   },
   "want_steps": 6,
-  "want_scripts": 3,
+  "want_scripts": 7,
   "want_trigger": "membership.activated",
   "want_cancel": "membership.terminated",
   "want_owner_role": "会员经理",
@@ -93,6 +93,36 @@
       "pkg/sopkernel.py",
       "    d, left = cur, n - 1",
       "    d, left = cur, n"
+    ],
+    [
+      "M12 指引正文检查失效（E14 永不触发）",
+      "pkg/sopkernel.py",
+      "            if not str(s.get(\"guide\") or \"\").strip():",
+      "            if False and not str(s.get(\"guide\") or \"\").strip():"
+    ],
+    [
+      "M13 话术关联检查失效（E15 永不触发）",
+      "pkg/sopkernel.py",
+      "            if not linked:\n                errs.append((\"E15\", \"%s 未关联任何话术（scripts 为空）\" % s.get(\"id\")))",
+      "            if False:\n                errs.append((\"E15\", \"%s 未关联任何话术（scripts 为空）\" % s.get(\"id\")))"
+    ],
+    [
+      "M14 访谈提纲话术改名（第③步不再关联访谈提纲）",
+      "pkg/engine.py",
+      "\"scene\": \"访谈提纲\"",
+      "\"scene\": \"访谈问题\""
+    ],
+    [
+      "M15 第③步话术关联丢掉访谈提纲 T04",
+      "pkg/engine.py",
+      "\"scripts\": [\"T02\", \"T04\"],",
+      "\"scripts\": [\"T02\"],"
+    ],
+    [
+      "M16 工作日改回含起点当日（退回意见第 3 点的口径被改坏）",
+      "pkg/sopkernel.py",
+      "        # 触发后 / 结束后 N 个工作日：**不含起点当日**（平台工作日日历 S3-SOP-006 口径）。\n        # 例：周五 17:00 加 2 个工作日 = 下周二 17:00；含起点当日会各早一天。\n        return workdays_after(start, n + 1, work, holidays)",
+      "        # 触发后 / 结束后 N 个工作日：**不含起点当日**（平台工作日日历 S3-SOP-006 口径）。\n        # 例：周五 17:00 加 2 个工作日 = 下周二 17:00；含起点当日会各早一天。\n        return workdays_after(start, n, work, holidays)"
     ]
   ],
   "ac_map": {

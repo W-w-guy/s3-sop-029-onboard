@@ -72,7 +72,9 @@ def main():
               "- 协作岗位：%s" % ("、".join(st.get("support") or []) or "无"),
               "- 时限：%s %s（%s）" % (r["sla"], r["sla_unit"], st["sla_desc"]),
               "- 期望截止：%s" % r["expected_due"],
-              "- 时间基准：%s" % st.get("basis", "trigger")]
+              "- 时间基准：%s" % st.get("basis", "trigger"),
+              "- 指引正文：%s" % (st.get("guide") or ""),
+              "- 关联话术：%s" % ("、".join(st.get("scripts") or []) or "无")]
         if st.get("cond"):
             L.append("- 条件步骤：%s；跳过时记录原因：%s"
                      % (json.dumps(st["cond"], ensure_ascii=False),
@@ -103,10 +105,15 @@ def main():
     print("WROTE docs/scripts.csv %d bytes" % os.path.getsize(sp))
     M = ["# %s · 话术文本" % SPEC["code"], "",
          "变量用 `{变量名}` 表示，渲染时替换；每条均含 `{企业名称}` 与 `{联系人}`。", ""]
+    used_by = {}
+    for st in E.STEPS:
+        for sid in (st.get("scripts") or []):
+            used_by.setdefault(sid, []).append(st["id"])
     for s in E.SCRIPTS:
         M += ["## %s %s（%s / %s）" % (s["id"], s["scene"], s["channel"], s["version"]),
               "", s["body"], "",
               "- 变量：%s" % "、".join("{%s}" % v for v in s.get("vars") or []),
+              "- 关联步骤：%s" % "、".join(used_by.get(s["id"]) or []) or "未关联",
               "- 字数：%d" % len(s["body"]), ""]
     w(os.path.join(DOCS, "scripts.md"), "\n".join(M) + "\n")
     print("OK steps=%d scripts=%d" % (len(rows), len(E.SCRIPTS)))

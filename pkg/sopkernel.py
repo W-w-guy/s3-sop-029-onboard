@@ -2,7 +2,7 @@
 """S3-SOP 模板引擎通用内核（四个同族工单共用同一份字节）。
 
 口径全部显式声明，不靠隐含约定：
-  workday   第 N 个工作日（含起点当日为第 1 个工作日），周末不计，保持起点时分
+  workday   第 N 个工作日（**不含起点当日**：先跳过起点当日，再数 N 个工作日），周末不计，保持起点时分
   natural   第 N 个自然日（24 小时/日连续累加）
   workmin   工作分钟（sla 为小时数，如 0.25 = 15 分钟）：只在工作日 work[0]-work[1] 内消耗，
             跨夜/周末/跨假日自动顺延
@@ -147,7 +147,9 @@ def due_of(step, ctx, work=(9, 18), holidays=()):
     if tm == "workday":
         if basis == "start_before":
             return workdays_before(start, n, work, holidays)
-        return workdays_after(start, n, work, holidays)
+        # 触发后 / 结束后 N 个工作日：**不含起点当日**（平台工作日日历 S3-SOP-006 口径）。
+        # 例：周五 17:00 加 2 个工作日 = 下周二 17:00；含起点当日会各早一天。
+        return workdays_after(start, n + 1, work, holidays)
     if tm == "workday_after":
         # 第 N 个工作日后（**不含起点当日**）：起点当日不算，往后数 N 个工作日。
         # 用于「某步完成后 1 个工作日内」这类链式时限——若沿用含当日口径，
@@ -385,6 +387,8 @@ def build(spec):
                 "support": list(st.get("support") or []),
                 "tmode": st["tmode"], "basis": st.get("basis", "trigger"),
                 "sla": st.get("sla"), "sla_desc": st["sla_desc"],
+                "guide": st.get("guide", ""),
+                "scripts": list(st.get("scripts") or []),
                 "outputs": list(st.get("outputs") or []),
                 "checklist": list(st.get("checklist") or []),
                 "gate": list(GATES.get(st["id"]) or []),
@@ -447,6 +451,16 @@ def build(spec):
                                  % (s.get("id"), g)))
             if s.get("conditional") and not s.get("skip_reason"):
                 errs.append(("E11", "%s 条件步骤缺 skip_reason" % s.get("id")))
+        script_ids = [sc.get("id") for sc in (tpl.get("scripts") or [])]
+        for s in steps:
+            if not str(s.get("guide") or "").strip():
+                errs.append(("E14", "%s 缺指引正文（guide）" % s.get("id")))
+            linked = s.get("scripts") or []
+            if not linked:
+                errs.append(("E15", "%s 未关联任何话术（scripts 为空）" % s.get("id")))
+            for sid2 in linked:
+                if sid2 not in script_ids:
+                    errs.append(("E15", "%s 关联的话术 %r 不在 scripts 内" % (s.get("id"), sid2)))
         seen = [s.get("id") for s in steps]
         for sid in GATES:
             if sid not in seen:

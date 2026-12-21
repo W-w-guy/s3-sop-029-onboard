@@ -154,6 +154,26 @@ def test_ac1_lint_e13_script_over_limit():
     assert "E13" in codes(t)
 
 
+def test_ac1_lint_e14_missing_guide():
+    """退回意见①：每步必须有指引正文——清空某步 guide 必须报 E14。"""
+    t = tpl()
+    t["steps"][0]["guide"] = ""
+    assert "E14" in codes(t), codes(t)
+
+
+def test_ac1_lint_e15_step_without_scripts():
+    """退回意见①：话术必须关联到步骤——清空某步 scripts 必须报 E15。"""
+    t = tpl()
+    t["steps"][1]["scripts"] = []
+    assert "E15" in codes(t), codes(t)
+
+
+def test_ac1_lint_e15_unknown_script_ref():
+    t = tpl()
+    t["steps"][2]["scripts"] = ["T99"]
+    assert "E15" in codes(t), codes(t)
+
+
 def test_ac1_lint_clean_template_has_zero_errors():
     """反证：把上面 13 条全部还原成干净模板，必须 0 error——否则上面的「抓到」
     可能只是模板本身一直有错。"""

@@ -1,9 +1,7 @@
-# Windows 11 / Python 3.11 —— python tools/verify.py 的真实输出
-
 [PASS] [AC1] V01 sop-lint 0 error rc=0 lint=LINT 0 error / 0 warn
 [PASS] [AC1] V02 发布成功 PUBLISH OK {"version": "1.0.0", "warns": 0}
 [PASS] [AC1] V03 模板零 error（引擎自算） errors=0
-[PASS] [AC1] V04 lint 正反向用例 lint pytest 19 passed 0 failed
+[PASS] [AC1] V04 lint 正反向用例 lint pytest 22 passed 0 failed
 [PASS] [AC2] V10 实例生成且步骤数正确 bind=company steps=6
 [PASS] [AC2] V11 第一步派给绑定对象责任人 assignee='虚拟会员经理甲'
 [PASS] [AC2] V12 责任人来自事件而非常量 换人后 assignee='虚拟责任人乙'
@@ -17,7 +15,15 @@
 [PASS] [AC4] V31 未完成待办全部 cancelled（done/skipped 不改写） 待办状态=['cancelled', 'cancelled', 'cancelled', 'cancelled', 'cancelled', 'cancelled'] 剩余pending=0
 [PASS] [AC4] V32 已完成步骤保持 done（不篡改历史） done
 [PASS] [AC4] V33 cancel_on 与工单一致 cancel_on=membership.terminated
-[PASS] [AC1] V40 全量 pytest 45 passed / 0 failed
+[PASS] [AC1] V40 全量 pytest 52 passed / 0 failed
 [PASS] [AC1] V50 PII 扫描 0 命中 hits=0
-[SKIP] 本单未定义 PROBES（无单专属判据）——不计入通过
-SUMMARY 19/19 PASS
+[PASS] [范围] G01 6 个步骤逐个都有指引正文（非空，>=40 字） 逐对象字数 {'S01': 133, 'S02': 105, 'S03': 87, 'S04': 82, 'S05': 87, 'S06': 74}
+[PASS] [范围] G02 6 个步骤逐个都关联了话术（非空） 逐对象关联 {'S01': ['T01'], 'S02': ['T05'], 'S03': ['T02', 'T04'], 'S04': ['T06'], 'S05': ['T07'], 'S06': ['T03']}
+[PASS] [范围] G03 步骤引用的话术 id 都在 scripts 里（无悬空引用） 悬空步骤 无 ｜ 话术条数=7
+[PASS] [范围] G04 每条话术逐条含 {企业名称} 与 {联系人} 两个变量 逐条缺变量 无 ｜ 话术条数=7
+[PASS] [范围] G05 第③步关联了「访谈提纲」话术（场景名含访谈提纲，且挂在第③步上） 第③步关联话术=['T02', 'T04'] ｜ 场景=['访谈邀约', '访谈提纲']
+[PASS] [范围] G06 模板正本与引擎 template() 逐字一致（两条路径不漂移） 相等=True
+[PASS] [范围] G07 反证：删掉第①步指引正文后 lint 报 E14 lint 错误码=['E14']
+[PASS] [范围] G08 反证：把第②步话术关联清空后 lint 报 E15 lint 错误码=['E15']
+[PASS] [范围] G09 反证：第③步引用不存在的话术 id 后 lint 报 E15 lint 错误码=['E15']
+SUMMARY 28/28 PASS
